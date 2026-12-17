@@ -5,6 +5,11 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import oracledb
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[1] / '.env')
+
 # Column order follows the existing Oracle DDL. Identifiers are allowlisted here.
 TABLES = {
     'city': (('city_id',), 'city_name'),
@@ -29,10 +34,8 @@ REFERENCES = {
     'supplier_id': ('supplier', 'supplier_name'), 'payment_method_id': ('payment_method', 'method_name'),
     'unit_id': ('unit_of_measure', 'unit_name'), 'product_id': ('product', 'product_name'),
 }
-OPTIONAL = {'email', 'phone'}
-AMOUNTS = {'current_price', 'unit_price', 'supply_price', 'quantity'}
+SCALES = {'current_price': 2, 'unit_price': 2, 'supply_price': 2, 'quantity': 3}
 DATES = {'sale_date', 'hire_date'}
-ROOT = Path(__file__).resolve().parents[1]
 
 def columns(table):
     keys, fields = TABLES[table]
@@ -43,27 +46,27 @@ def editable(table, inserting):
     return (keys if inserting and len(keys) > 1 else ()) + tuple(fields.split())
 
 def parse_value(column, raw):
-    if raw is None or str(raw).strip() == '':
-        if column in OPTIONAL:
+    value = '' if raw is None else str(raw).strip()
+    if not value:
+        if column in ('email', 'phone'):
             return None
         raise ValueError(f'{column} is required')
-    value = str(raw).strip()
     if column.endswith('_id'):
         result = int(value)
         if result <= 0:
             raise ValueError(f'{column} must be positive')
         return result
-    if column in AMOUNTS:
+    if column in SCALES:
+        scale = SCALES[column]
         try:
             result = Decimal(value)
-            scale = 3 if column == 'quantity' else 2
-            if not result.is_finite() or result <= 0 or result != result.quantize(Decimal(1).scaleb(-scale)):
-                raise ValueError(f'{column} must be positive, with at most {scale} decimal places')
-            if result >= Decimal(10) ** (10-scale):
-                raise ValueError(f'{column} exceeds database precision')
-            return result
         except InvalidOperation as exc:
             raise ValueError(f'Invalid number for {column}') from exc
+        if not result.is_finite() or not 0 < result < 10 ** (10 - scale):
+            raise ValueError(f'{column} must be positive and fit NUMBER(10,{scale})')
+        if result != round(result, scale):
+            raise ValueError(f'{column} allows at most {scale} decimal places')
+        return result
     if column in DATES:
         result = datetime.fromisoformat(value)
         if result.tzinfo is not None:
@@ -72,10 +75,7 @@ def parse_value(column, raw):
     return value
 
 @contextmanager
-def connect(role):
-    import oracledb
-    from dotenv import load_dotenv
-    load_dotenv(ROOT / '.env')
+def cursor(role, write=False):
     user, key = {'oltp': ('SUPERMARKET_OLTP', 'OLTP_PASSWORD'),
                  'dw': ('SUPERMARKET_DW', 'DW_PASSWORD')}[role]
     password = os.getenv(key)
@@ -83,23 +83,30 @@ def connect(role):
         raise ValueError(f'Missing {key} in .env')
     with oracledb.connect(user=user, password=password,
                           dsn=os.getenv('ORACLE_DSN', '127.0.0.1:1521/DWBI_PDB'),
-                          tcp_connect_timeout=10) as conn:
-        yield conn
+                          tcp_connect_timeout=10) as conn, conn.cursor() as cur:
+        # Closing the connection rolls back any uncommitted changes on error.
+        yield cur
+        if write:
+            conn.commit()
 
 def query(role, sql, params=None):
-    with connect(role) as conn, conn.cursor() as cur:
+    with cursor(role) as cur:
         cur.execute(sql, params or {})
         return [col[0].lower() for col in cur.description], cur.fetchall()
 
 def page(table, offset=0, size=25, search=None):
     keys, _ = TABLES[table]
-    params = {} if search is None else {'search_id': int(search)}
     where = '' if search is None else f' WHERE {keys[0]} = :search_id'
-    _, counts = query('oltp', f'SELECT COUNT(*) FROM {table}{where}', params)
-    names, rows = query('oltp', f'SELECT {", ".join(columns(table))} FROM {table}{where} '
-                        f'ORDER BY {", ".join(keys)} OFFSET :off ROWS FETCH NEXT :lim ROWS ONLY',
-                        {**params, 'off': offset, 'lim': size})
-    return names, rows, int(counts[0][0])
+    params = {} if search is None else {'search_id': int(search)}
+    sql = f'''SELECT {", ".join(columns(table))}, COUNT(*) OVER () AS total_rows
+              FROM {table}{where} ORDER BY {", ".join(keys)}
+              OFFSET :off ROWS FETCH NEXT :lim ROWS ONLY'''
+    names, rows = query('oltp', sql, {**params, 'off': offset, 'lim': size})
+    total = int(rows[0][-1]) if rows else 0
+    if not rows and offset:
+        _, counts = query('oltp', f'SELECT COUNT(*) FROM {table}{where}', params)
+        total = int(counts[0][0])
+    return names[:-1], [row[:-1] for row in rows], total
 
 def choices(column):
     table, label = REFERENCES[column]
@@ -110,79 +117,67 @@ def insert_sql(table, values):
     names = editable(table, True)
     if set(values) != set(names):
         raise ValueError('Unexpected insert fields')
-    return f'INSERT INTO {table} ({", ".join(names)}) VALUES ({", ".join(":"+n for n in names)})'
+    binds = ', '.join(':' + name for name in names)
+    return f'INSERT INTO {table} ({", ".join(names)}) VALUES ({binds})'
+
+def key_filter(table, keys):
+    pk = TABLES[table][0]
+    if set(keys) != set(pk):
+        raise ValueError('Unexpected primary key')
+    return ' AND '.join(f'{name} = :{name}' for name in pk)
 
 def update_sql(table, values, keys):
     names = editable(table, False)
-    pk = TABLES[table][0]
-    if set(values) != set(names) or set(keys) != set(pk):
+    if set(values) != set(names):
         raise ValueError('Unexpected update fields')
-    return (f'UPDATE {table} SET ' + ', '.join(f'{n} = :{n}' for n in names)
-            + ' WHERE ' + ' AND '.join(f'{n} = :{n}' for n in pk))
+    fields = ', '.join(f'{name} = :{name}' for name in names)
+    return f'UPDATE {table} SET {fields} WHERE {key_filter(table, keys)}'
 
 def delete_sql(table, keys):
-    pk = TABLES[table][0]
-    if set(keys) != set(pk):
-        raise ValueError('Unexpected delete keys')
-    return f'DELETE FROM {table} WHERE ' + ' AND '.join(f'{n} = :{n}' for n in pk)
+    return f'DELETE FROM {table} WHERE {key_filter(table, keys)}'
+
+# These parents and their first child are inserted in the same transaction.
+CHILDREN = {'sale': 'sale_item', 'product': 'product_supplier'}
 
 def create(table, values, extra=None):
     sql = insert_sql(table, values)
     keys = TABLES[table][0]
-    with connect('oltp') as conn, conn.cursor() as cur:
-        try:
-            if len(keys) == 1:
-                new_id = cur.var(int)
-                cur.execute(sql + f' RETURNING {keys[0]} INTO :new_id', {**values, 'new_id': new_id})
-                key = int(new_id.getvalue()[0])
-            else:
-                cur.execute(sql, values)
-                key = tuple(values[k] for k in keys)
-            # Create an initial dependent row in the same transaction.
-            if table == 'sale':
-                if not extra:
-                    raise ValueError('A sale requires at least one item')
-                item = {'sale_id': key, **extra}
-                cur.execute(insert_sql('sale_item', item), item)
-            elif table == 'product':
-                if not extra:
-                    raise ValueError('A product requires at least one supplier')
-                link = {'product_id': key, **extra}
-                cur.execute(insert_sql('product_supplier', link), link)
-            conn.commit()
-            return key
-        except Exception:
-            conn.rollback()
-            raise
+    with cursor('oltp', write=True) as cur:
+        if len(keys) > 1:
+            cur.execute(sql, values)
+            return tuple(values[k] for k in keys)
+
+        new_id = cur.var(int)
+        cur.execute(sql + f' RETURNING {keys[0]} INTO :new_id', {**values, 'new_id': new_id})
+        key = int(new_id.getvalue()[0])
+        if table in CHILDREN:
+            child = CHILDREN[table]
+            if not extra:
+                raise ValueError(f'A {table} requires at least one {child} record')
+            item = {**extra, keys[0]: key}
+            cur.execute(insert_sql(child, item), item)
+        return key
 
 def update(table, values, keys):
     sql = update_sql(table, values, keys)
-    with connect('oltp') as conn, conn.cursor() as cur:
+    with cursor('oltp', write=True) as cur:
         cur.execute(sql, {**values, **keys})
         if cur.rowcount != 1:
             raise ValueError('Record no longer exists')
-        conn.commit()
 
 def delete(table, keys):
     sql = delete_sql(table, keys)
-    with connect('oltp') as conn, conn.cursor() as cur:
-        try:
-            if table in ('sale_item', 'product_supplier'):
-                parent = 'sale_id' if table == 'sale_item' else 'product_id'
-                cur.execute(f'SELECT COUNT(*) FROM {table} WHERE {parent} = :id', id=keys[parent])
-                if cur.fetchone()[0] <= 1:
-                    raise ValueError('Cannot remove the last dependent row. Delete the parent if appropriate.')
-            if table == 'sale':
-                cur.execute('DELETE FROM sale_item WHERE sale_id = :sale_id', keys)
-            if table == 'product':
-                cur.execute('DELETE FROM product_supplier WHERE product_id = :product_id', keys)
-            cur.execute(sql, keys)
-            if cur.rowcount != 1:
-                raise ValueError('Record no longer exists')
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
+    with cursor('oltp', write=True) as cur:
+        if table in CHILDREN.values():
+            parent_id = TABLES[table][0][0]
+            cur.execute(f'SELECT COUNT(*) FROM {table} WHERE {parent_id} = :id', id=keys[parent_id])
+            if cur.fetchone()[0] <= 1:
+                raise ValueError('Cannot remove the last dependent row. Delete the parent if appropriate.')
+        if table in CHILDREN:
+            cur.execute(f'DELETE FROM {CHILDREN[table]} WHERE {key_filter(table, keys)}', keys)
+        cur.execute(sql, keys)
+        if cur.rowcount != 1:
+            raise ValueError('Record no longer exists')
 
 # Exact source projections for the five dimensions and fact table.
 PROJECTIONS = {
@@ -209,46 +204,42 @@ PROJECTIONS = {
              FROM supermarket_oltp.sale)
         CONNECT BY LEVEL <= end_date-start_date+1)'''),
     'fact_sales': ('sale_id, product_key, date_key, customer_key, store_key, employee_key, quantity, unit_price, revenue',
-        'SELECT sale_id, product_key, date_key, customer_key, store_key, employee_key, quantity, unit_price, revenue FROM v_source_sales'),
+        'SELECT * FROM v_source_sales'),
 }
 
 def reconcile_cursor(cur):
-    def scalar(sql):
-        cur.execute(sql)
-        return cur.fetchone()[0]
     checks = []
     for table, (cols, source) in PROJECTIONS.items():
-        target = f'SELECT {cols} FROM {table}'
-        missing = scalar(f'SELECT COUNT(*) FROM ({source} MINUS {target})')
-        extra = scalar(f'SELECT COUNT(*) FROM ({target} MINUS {source})')
-        source_count = scalar(f'SELECT COUNT(*) FROM ({source})')
-        target_count = scalar(f'SELECT COUNT(*) FROM {table}')
+        cur.execute(f'''WITH src ({cols}) AS ({source}), dest AS (SELECT {cols} FROM {table})
+            SELECT (SELECT COUNT(*) FROM src), (SELECT COUNT(*) FROM dest),
+                   (SELECT COUNT(*) FROM (SELECT * FROM src MINUS SELECT * FROM dest)),
+                   (SELECT COUNT(*) FROM (SELECT * FROM dest MINUS SELECT * FROM src))
+            FROM dual''')
+        source_count, target_count, missing, extra = cur.fetchone()
+        match = missing == extra == 0 and source_count == target_count
         checks.append({'table': table, 'source_rows': source_count, 'dw_rows': target_count,
                        'missing_or_changed': missing, 'extra_or_changed': extra,
-                       'status': 'PASS' if missing == extra == 0 and source_count == target_count else 'FAIL'})
-    source_total = scalar('SELECT NVL(SUM(ROUND(quantity*unit_price,2)),0) FROM supermarket_oltp.sale_item')
-    target_total = scalar('SELECT NVL(SUM(revenue),0) FROM fact_sales')
-    source_items = scalar('SELECT COUNT(*) FROM supermarket_oltp.sale_item')
-    target_items = scalar('SELECT COUNT(*) FROM fact_sales')
+                       'status': 'PASS' if match else 'FAIL'})
+
+    cur.execute('''SELECT COUNT(*), NVL(SUM(ROUND(quantity * unit_price, 2)), 0)
+                   FROM supermarket_oltp.sale_item''')
+    source_items, source_total = cur.fetchone()
+    cur.execute('SELECT COUNT(*), NVL(SUM(revenue), 0) FROM fact_sales')
+    target_items, target_total = cur.fetchone()
+    ok = source_items == target_items and source_total == target_total
     return {'checks': checks, 'source_total': source_total, 'dw_total': target_total,
             'source_items': source_items, 'dw_items': target_items,
-            'ok': all(c['status']=='PASS' for c in checks) and source_total==target_total and source_items==target_items}
+            'ok': ok and all(c['status'] == 'PASS' for c in checks)}
 
 def reconcile():
-    with connect('dw') as conn, conn.cursor() as cur:
+    with cursor('dw') as cur:
         return reconcile_cursor(cur)
 
 def refresh():
-    with connect('dw') as conn, conn.cursor() as cur:
-        try:
-            # READ COMMITTED; one local operator, no concurrent source edits during refresh.
-            cur.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
-            cur.callproc('refresh_warehouse')
-            result = reconcile_cursor(cur)
-            if not result['ok']:
-                raise ValueError('ETL reconciliation failed; warehouse refresh rolled back')
-            conn.commit()
-            return result
-        except Exception:
-            conn.rollback()
-            raise
+    with cursor('dw', write=True) as cur:
+        cur.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
+        cur.callproc('refresh_warehouse')
+        result = reconcile_cursor(cur)
+        if not result['ok']:
+            raise ValueError('ETL reconciliation failed; warehouse refresh rolled back')
+        return result

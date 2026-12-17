@@ -1,13 +1,2 @@
-[theme]
-base = "light"
-primaryColor = "#087F68"
-backgroundColor = "#F4F7F9"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#172D3B"
-font = "sans serif"
-
-[theme.sidebar]
-backgroundColor = "#172D3B"
-secondaryBackgroundColor = "#263E4B"
-textColor = "#F2FAF8"
-primaryColor = "#55C5A7"
+[client]
+disableDataExport = true
