@@ -15,7 +15,6 @@ SELECT (SELECT COUNT(*) FROM product) AS products,
        (SELECT SUM(ROUND(quantity * unit_price, 2)) FROM sale_item) AS total_revenue
 FROM dual;
 
--- Each sale needs at least one item and each product needs a supplier.
 SELECT COUNT(*) AS sales_without_items
 FROM sale s
 WHERE NOT EXISTS (SELECT 1 FROM sale_item si WHERE si.sale_id = s.sale_id);

@@ -53,15 +53,11 @@ WHERE statement_id IN ('OPT_BEFORE', 'OPT_AFTER')
   AND id = 0
 ORDER BY statement_id DESC;
 
-PROMPT === PARTITION ACCESS COMPARISON ===
-
 SELECT statement_id, operation, options, partition_start, partition_stop
 FROM plan_table
 WHERE statement_id IN ('OPT_BEFORE', 'OPT_AFTER')
   AND operation LIKE 'PARTITION%'
 ORDER BY statement_id, id;
-
-PROMPT === EXECUTING ORIGINAL QUERY ===
 
 SELECT s.city_name, p.category_name,
        COUNT(DISTINCT f.sale_id) AS transactions,
@@ -72,8 +68,6 @@ JOIN dim_product p ON p.product_key = f.product_key
 WHERE TRUNC(f.date_key / 10000) = 2025
 GROUP BY s.city_name, p.category_name
 ORDER BY total_revenue DESC;
-
-PROMPT === EXECUTING OPTIMIZED QUERY ===
 
 SELECT s.city_name, p.category_name,
        COUNT(DISTINCT f.sale_id) AS transactions,

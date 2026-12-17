@@ -24,15 +24,9 @@ UNION ALL
 SELECT 'DW', COUNT(*), SUM(revenue)
 FROM fact_sales;
 
--- Equal totals can hide changes to individual sales. Both counts should be zero.
-WITH facts AS (
-    SELECT sale_id, product_key, date_key, customer_key, store_key,
-           employee_key, quantity, unit_price, revenue
-    FROM fact_sales
-)
-SELECT (SELECT COUNT(*) FROM (SELECT * FROM v_source_sales MINUS SELECT * FROM facts))
+SELECT (SELECT COUNT(*) FROM (SELECT * FROM v_source_sales MINUS SELECT * FROM fact_sales))
            AS missing_or_changed,
-       (SELECT COUNT(*) FROM (SELECT * FROM facts MINUS SELECT * FROM v_source_sales))
+       (SELECT COUNT(*) FROM (SELECT * FROM fact_sales MINUS SELECT * FROM v_source_sales))
            AS extra_or_changed
 FROM dual;
 

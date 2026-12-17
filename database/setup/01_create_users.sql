@@ -1,4 +1,3 @@
--- Fresh installation only. Run using SYS AS SYSDBA in DWBI_PDB.
 SET SQLBLANKLINES ON
 SET ECHO OFF
 SET VERIFY OFF
@@ -15,7 +14,6 @@ BEGIN
     END IF;
 END;
 /
--- Use private random alphanumeric passwords, at least 16 characters.
 ACCEPT oltp_pwd CHAR PROMPT 'Enter OLTP password: ' HIDE
 ACCEPT dw_pwd CHAR PROMPT 'Enter DW password: ' HIDE
 CREATE USER supermarket_oltp IDENTIFIED BY "&oltp_pwd"
@@ -28,4 +26,3 @@ GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE,
       CREATE PROCEDURE, CREATE DIMENSION, CREATE MATERIALIZED VIEW TO supermarket_dw;
 UNDEFINE oltp_pwd
 UNDEFINE dw_pwd
-PROMPT === PROJECT USERS CREATED ===

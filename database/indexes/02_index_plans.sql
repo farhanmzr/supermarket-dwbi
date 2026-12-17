@@ -7,7 +7,6 @@ DELETE FROM plan_table
 WHERE statement_id IN ('STORE_FULL', 'STORE_AUTO', 'STORE_INDEX',
                        'EMP_FULL', 'EMP_AUTO', 'EMP_INDEX');
 
--- Compare the optimizer's choice with a full scan and a bitmap index scan.
 EXPLAIN PLAN SET STATEMENT_ID = 'STORE_FULL' FOR
 SELECT /*+ FULL(f) */ COUNT(*) FROM fact_sales f WHERE f.store_key = 1;
 

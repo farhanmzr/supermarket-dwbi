@@ -4,26 +4,20 @@ SET SERVEROUTPUT ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 
 CREATE OR REPLACE VIEW v_source_sales AS
-SELECT s.sale_id,
-       si.product_id AS product_key,
+SELECT s.sale_id, si.product_id AS product_key,
        TO_NUMBER(TO_CHAR(s.sale_date, 'YYYYMMDD')) AS date_key,
-       s.customer_id AS customer_key,
-       s.store_id AS store_key,
-       s.employee_id AS employee_key,
-       si.quantity, si.unit_price,
+       s.customer_id AS customer_key, s.store_id AS store_key,
+       s.employee_id AS employee_key, si.quantity, si.unit_price,
        ROUND(si.quantity * si.unit_price, 2) AS revenue
 FROM supermarket_oltp.sale s
 JOIN supermarket_oltp.sale_item si ON si.sale_id = s.sale_id;
 
-CREATE OR REPLACE PROCEDURE refresh_warehouse
-AUTHID DEFINER
-AS
+CREATE OR REPLACE PROCEDURE refresh_warehouse AUTHID DEFINER AS
     v_start_date DATE;
     v_end_date DATE;
 BEGIN
     SAVEPOINT etl_start;
 
-    -- Include complete calendar years, even for months without sales.
     SELECT TRUNC(NVL(MIN(sale_date), SYSDATE), 'YYYY'),
            ADD_MONTHS(TRUNC(NVL(MAX(sale_date), SYSDATE), 'YYYY'), 12) - 1
     INTO v_start_date, v_end_date
@@ -36,10 +30,7 @@ BEGIN
     DELETE FROM dim_store;
     DELETE FROM dim_employee;
 
-    INSERT INTO dim_date (
-        date_key, full_date, day_number, month_number, month_name,
-        month_key, quarter_number, quarter_key, year_number
-    )
+    INSERT INTO dim_date
     SELECT TO_NUMBER(TO_CHAR(d, 'YYYYMMDD')), d,
            EXTRACT(DAY FROM d), EXTRACT(MONTH FROM d),
            TO_CHAR(d, 'FMMonth', 'NLS_DATE_LANGUAGE=English'),
@@ -48,15 +39,11 @@ BEGIN
            EXTRACT(YEAR FROM d) * 10 + CEIL(EXTRACT(MONTH FROM d) / 3),
            EXTRACT(YEAR FROM d)
     FROM (
-        SELECT v_start_date + LEVEL - 1 AS d
-        FROM dual
+        SELECT v_start_date + LEVEL - 1 AS d FROM dual
         CONNECT BY LEVEL <= v_end_date - v_start_date + 1
     );
 
-    INSERT INTO dim_product (
-        product_key, sku, product_name, category_id, category_name,
-        brand_id, brand_name, unit_id, unit_name, current_price
-    )
+    INSERT INTO dim_product
     SELECT p.product_id, p.sku, p.product_name, c.category_id, c.category_name,
            b.brand_id, b.brand_name, u.unit_id, u.unit_name, p.current_price
     FROM supermarket_oltp.product p
@@ -64,27 +51,19 @@ BEGIN
     JOIN supermarket_oltp.brand b ON b.brand_id = p.brand_id
     JOIN supermarket_oltp.unit_of_measure u ON u.unit_id = p.unit_id;
 
-    INSERT INTO dim_customer (customer_key, first_name, last_name)
-    SELECT customer_id, first_name, last_name
-    FROM supermarket_oltp.customer;
+    INSERT INTO dim_customer
+    SELECT customer_id, first_name, last_name FROM supermarket_oltp.customer;
 
-    INSERT INTO dim_store (store_key, store_name, address, city_id, city_name)
+    INSERT INTO dim_store
     SELECT s.store_id, s.store_name, s.address, c.city_id, c.city_name
     FROM supermarket_oltp.store s
     JOIN supermarket_oltp.city c ON c.city_id = s.city_id;
 
-    INSERT INTO dim_employee (employee_key, first_name, last_name, hire_date)
+    INSERT INTO dim_employee
     SELECT employee_id, first_name, last_name, hire_date
     FROM supermarket_oltp.employee;
 
-    INSERT INTO fact_sales (
-        sale_id, product_key, date_key, customer_key, store_key,
-        employee_key, quantity, unit_price, revenue
-    )
-    SELECT sale_id, product_key, date_key, customer_key, store_key,
-           employee_key, quantity, unit_price, revenue
-    FROM v_source_sales;
-
+    INSERT INTO fact_sales SELECT * FROM v_source_sales;
     DBMS_OUTPUT.PUT_LINE('FACT_SALES: ' || SQL%ROWCOUNT);
 EXCEPTION
     WHEN OTHERS THEN
@@ -97,12 +76,8 @@ SHOW ERRORS PROCEDURE refresh_warehouse
 
 SELECT object_name, object_type, status
 FROM user_objects
-WHERE object_name IN (
-    'REFRESH_WAREHOUSE',
-    'V_SOURCE_SALES'
-);
+WHERE object_name IN ('REFRESH_WAREHOUSE', 'V_SOURCE_SALES');
 
--- Oracle can create a procedure with compilation errors.
 DECLARE
     v_valid NUMBER;
 BEGIN

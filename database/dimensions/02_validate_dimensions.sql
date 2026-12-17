@@ -6,39 +6,18 @@ SET PAGESIZE 100
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
 
 PROMPT === Describing calendar hierarchy ===
-BEGIN
-    DBMS_DIMENSION.DESCRIBE_DIMENSION('SUPERMARKET_DW.CALENDAR_DIM');
-END;
-/
+EXEC DBMS_DIMENSION.DESCRIBE_DIMENSION('SUPERMARKET_DW.CALENDAR_DIM');
 
 PROMPT === Describing product hierarchy ===
-BEGIN
-    DBMS_DIMENSION.DESCRIBE_DIMENSION('SUPERMARKET_DW.PRODUCT_DIM');
-END;
-/
+EXEC DBMS_DIMENSION.DESCRIBE_DIMENSION('SUPERMARKET_DW.PRODUCT_DIM');
 
 DELETE FROM dimension_exceptions
 WHERE statement_id IN ('CALENDAR_CHECK', 'PRODUCT_CHECK');
 
-PROMPT === Validating calendar dimension ===
-BEGIN
-    DBMS_DIMENSION.VALIDATE_DIMENSION(
-        dimension => 'SUPERMARKET_DW.CALENDAR_DIM', incremental => FALSE,
-        check_nulls => TRUE, statement_id => 'CALENDAR_CHECK'
-    );
-END;
-/
+EXEC DBMS_DIMENSION.VALIDATE_DIMENSION('SUPERMARKET_DW.CALENDAR_DIM', FALSE, TRUE, 'CALENDAR_CHECK');
 
-PROMPT === Validating product dimension ===
-BEGIN
-    DBMS_DIMENSION.VALIDATE_DIMENSION(
-        dimension => 'SUPERMARKET_DW.PRODUCT_DIM', incremental => FALSE,
-        check_nulls => TRUE, statement_id => 'PRODUCT_CHECK'
-    );
-END;
-/
+EXEC DBMS_DIMENSION.VALIDATE_DIMENSION('SUPERMARKET_DW.PRODUCT_DIM', FALSE, TRUE, 'PRODUCT_CHECK');
 
-PROMPT === Checking dimension exceptions ===
 SELECT * FROM dimension_exceptions
 WHERE statement_id IN ('CALENDAR_CHECK', 'PRODUCT_CHECK');
 
@@ -46,11 +25,8 @@ DECLARE
     v_calendar NUMBER;
     v_product NUMBER;
 BEGIN
-    SELECT COUNT(CASE WHEN statement_id = 'CALENDAR_CHECK' THEN 1 END),
-           COUNT(CASE WHEN statement_id = 'PRODUCT_CHECK' THEN 1 END)
-    INTO v_calendar, v_product
-    FROM dimension_exceptions
-    WHERE statement_id IN ('CALENDAR_CHECK', 'PRODUCT_CHECK');
+    SELECT COUNT(*) INTO v_calendar FROM dimension_exceptions WHERE statement_id = 'CALENDAR_CHECK';
+    SELECT COUNT(*) INTO v_product FROM dimension_exceptions WHERE statement_id = 'PRODUCT_CHECK';
 
     IF v_calendar != 0 OR v_product != 0 THEN
         RAISE_APPLICATION_ERROR(-20042, 'Dimension validation failed');
@@ -61,4 +37,3 @@ END;
 /
 
 COMMIT;
-PROMPT === DIMENSION VALIDATION: PASS ===

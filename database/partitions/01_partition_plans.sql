@@ -43,7 +43,6 @@ SELECT COUNT(*) AS calendar_days_2025
 FROM dim_date
 WHERE date_key BETWEEN 20250101 AND 20251231;
 
--- A single partition should cover 2025 in each table.
 SELECT statement_id, operation, options, partition_start, partition_stop
 FROM plan_table
 WHERE statement_id IN ('FACT_PRUNE', 'DATE_PRUNE')

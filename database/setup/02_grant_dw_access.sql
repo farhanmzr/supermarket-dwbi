@@ -11,5 +11,3 @@ GRANT SELECT ON unit_of_measure TO supermarket_dw;
 GRANT SELECT ON product TO supermarket_dw;
 GRANT SELECT ON sale TO supermarket_dw;
 GRANT SELECT ON sale_item TO supermarket_dw;
-
-PROMPT === DW READ ACCESS: GRANTED ===
