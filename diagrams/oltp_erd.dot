@@ -1,0 +1,33 @@
+digraph G {
+ graph [bgcolor="white", pad="0.25", fontname="Helvetica", fontsize=18, labeljust=l, labelloc=t, nodesep=0.44, ranksep=0.85];
+ node [shape=plain, fontname="Helvetica", fontsize=11];
+ edge [fontname="Helvetica", fontsize=10, color="#52677B", penwidth=1.2, arrowhead=none, labeldistance=1.5];
+
+rankdir=LR; graph [label="OLTP entity–relationship diagram\nSupermarket sales | PK: primary key · FK: foreign key · UQ: unique"] ;
+CITY [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>CITY</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK city_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">city_name (UQ)</TD></TR></TABLE>>];
+STORE [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>STORE</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK store_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">store_name (UQ)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">address</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK city_id</TD></TR></TABLE>>];
+CUSTOMER [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>CUSTOMER</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK customer_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">first_name</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">last_name</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">email (UQ, optional)</TD></TR></TABLE>>];
+EMPLOYEE [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>EMPLOYEE</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK employee_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">first_name</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">last_name</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">hire_date</TD></TR></TABLE>>];
+CATEGORY [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>CATEGORY</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK category_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">category_name (UQ)</TD></TR></TABLE>>];
+BRAND [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>BRAND</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK brand_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">brand_name (UQ)</TD></TR></TABLE>>];
+SUPPLIER [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>SUPPLIER</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK supplier_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">supplier_name</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">phone (optional)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">email (UQ, optional)</TD></TR></TABLE>>];
+PAYMENT_METHOD [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>PAYMENT_METHOD</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK payment_method_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">method_name (UQ)</TD></TR></TABLE>>];
+UNIT_OF_MEASURE [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>UNIT_OF_MEASURE</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK unit_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">unit_name (UQ)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">abbreviation (UQ)</TD></TR></TABLE>>];
+PRODUCT [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>PRODUCT</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK product_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">sku (UQ)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">product_name</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK category_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK brand_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK unit_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">current_price</TD></TR></TABLE>>];
+SALE [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#245477"><TR><TD BGCOLOR="#245477"><FONT COLOR="white"><B>SALE</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK sale_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">sale_date</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK customer_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK store_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK employee_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">FK payment_method_id</TD></TR></TABLE>>];
+SALE_ITEM [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#A05A22"><TR><TD BGCOLOR="#A05A22"><FONT COLOR="white"><B>SALE_ITEM</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK/FK sale_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK/FK product_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">quantity</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">unit_price</TD></TR></TABLE>>];
+PRODUCT_SUPPLIER [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" COLOR="#A05A22"><TR><TD BGCOLOR="#A05A22"><FONT COLOR="white"><B>PRODUCT_SUPPLIER</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK/FK product_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">PK/FK supplier_id</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="white">supply_price</TD></TR></TABLE>>];
+CITY -> STORE [taillabel="1", headlabel="0..*"];
+STORE -> SALE [taillabel="1", headlabel="0..*"];
+CUSTOMER -> SALE [taillabel="1", headlabel="0..*"];
+EMPLOYEE -> SALE [taillabel="1", headlabel="0..*"];
+PAYMENT_METHOD -> SALE [taillabel="1", headlabel="0..*"];
+SALE -> SALE_ITEM [taillabel="1", headlabel="0..*"];
+PRODUCT -> SALE_ITEM [taillabel="1", headlabel="0..*"];
+CATEGORY -> PRODUCT [taillabel="1", headlabel="0..*"];
+BRAND -> PRODUCT [taillabel="1", headlabel="0..*"];
+UNIT_OF_MEASURE -> PRODUCT [taillabel="1", headlabel="0..*"];
+PRODUCT -> PRODUCT_SUPPLIER [taillabel="1", headlabel="0..*"];
+SUPPLIER -> PRODUCT_SUPPLIER [taillabel="1", headlabel="0..*"];
+legend [shape=note, fontsize=10, label="Each child references exactly one parent per FK.\nSALE ↔ PRODUCT and PRODUCT ↔ SUPPLIER are M:N.\nThe application requires ≥1 item per sale and ≥1 supplier per product.\nDatabase FK constraints alone allow zero children."];
+}

@@ -1,0 +1,41 @@
+SUPERMARKET DW&BI — DATABASE REPRODUCTION ORDER
+Oracle Database 19c Enterprise Edition, PDB DWBI_PDB, port 1521.
+Fresh installation only; do not drop or recreate an existing project.
+Run from SQL*Plus with the specified account and use @<path> to execute files.
+On the Mac Docker installation, docker cp each file to the container first.
+Stop and inspect all ORA-, PLS- and SP2- errors, even if a final PROMPT is printed.
+
+SYS AS SYSDBA (PDB DWBI_PDB):
+  database/setup/01_create_users.sql (private passwords entered at prompts)
+SUPERMARKET_OLTP:
+  database/oltp/01_create_tables.sql
+  database/oltp/02_generate_data.sql
+  database/oltp/03_validate_oltp.sql
+  database/setup/02_grant_dw_access.sql
+SUPERMARKET_DW:
+  database/warehouse/01_create_dw_tables.sql
+  database/etl/01_create_etl.sql
+  database/etl/02_run_etl.sql
+  database/warehouse/02_validate_dw.sql
+  database/etl/02_run_etl.sql (repeatability check)
+  database/warehouse/02_validate_dw.sql
+  database/indexes/01_create_indexes.sql
+  database/indexes/02_index_plans.sql
+  database/dimensions/01_create_dimensions.sql
+  database/dimensions/00_prepare_exceptions.sql (Oracle-supplied utldim.sql)
+  database/dimensions/02_validate_dimensions.sql
+  database/partitions/01_partition_plans.sql
+  database/optimization/01_query_optimization.sql
+  database/reports/01_analytical_reports.sql
+  database/reports/02_validate_reports.sql
+
+Application: create Python 3.12 venv, pip install -r requirements.txt, copy
+.env.example to .env and enter private credentials. Launch from repository root:
+python -m streamlit run application/app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
+
+Tests: python -m unittest discover -s tests -p test_application_helpers.py -v
+python tests/smoke_oracle.py --run (creates/removes temporary rows; one operator)
+python tests/final_audit.py (read-only audit of restored seed baseline)
+
+Full refresh uses READ COMMITTED; no concurrent edits during refresh.
+The two schemas share one Oracle PDB, rather than two physical instances.
