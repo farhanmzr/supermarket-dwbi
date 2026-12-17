@@ -44,7 +44,12 @@ DECLARE
     END;
 
 BEGIN
-    SELECT COUNT(*) INTO v_count FROM user_tables;
+    SELECT COUNT(*) INTO v_count
+    FROM user_tables
+    WHERE table_name IN (
+        'DIM_DATE', 'DIM_PRODUCT', 'DIM_CUSTOMER',
+        'DIM_STORE', 'DIM_EMPLOYEE', 'FACT_SALES'
+    );
     check_value('DW tables', v_count, 6);
 
     check_count('DIM_DATE', 1096);
