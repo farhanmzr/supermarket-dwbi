@@ -1,4 +1,4 @@
-SQL> 
+SQL>
 SQL> @/tmp/01_query_optimization.sql
 
 0 rows deleted.
@@ -10,35 +10,35 @@ Explained.
 
 Elapsed: 00:00:00.02
 
-PLAN_TABLE_OUTPUT                                                                                                                                                                                       
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                    
-Plan hash value: 2429750433                                                                                                                                                                             
-                                                                                                                                                                                                        
-------------------------------------------------------------------------------------------------------------------                                                                                      
-| Id  | Operation                         | Name         | Rows  | Bytes | Cost (%CPU)| Time     | Pstart| Pstop |                                                                                      
-------------------------------------------------------------------------------------------------------------------                                                                                      
-|   0 | SELECT STATEMENT                  |              |    13 |   598 |   829   (1)| 00:00:01 |       |       |                                                                                      
-|   1 |  SORT ORDER BY                    |              |    13 |   598 |   829   (1)| 00:00:01 |       |       |                                                                                      
-|   2 |   HASH GROUP BY                   |              |    13 |   598 |   829   (1)| 00:00:01 |       |       |                                                                                      
-|   3 |    VIEW                           | VW_DAG_0     |   360 | 16560 |   827   (1)| 00:00:01 |       |       |                                                                                      
-|   4 |     HASH GROUP BY                 |              |   360 | 18000 |   827   (1)| 00:00:01 |       |       |                                                                                      
-|*  5 |      HASH JOIN                    |              |   360 | 18000 |   826   (1)| 00:00:01 |       |       |                                                                                      
-|   6 |       TABLE ACCESS FULL           | DIM_PRODUCT  |   120 |  1680 |     3   (0)| 00:00:01 |       |       |                                                                                      
-|   7 |       MERGE JOIN                  |              |   360 | 12960 |   823   (1)| 00:00:01 |       |       |                                                                                      
-|   8 |        TABLE ACCESS BY INDEX ROWID| DIM_STORE    |     6 |    78 |     2   (0)| 00:00:01 |       |       |                                                                                      
-|   9 |         INDEX FULL SCAN           | PK_DIM_STORE |     6 |       |     1   (0)| 00:00:01 |       |       |                                                                                      
-|* 10 |        SORT JOIN                  |              |   360 |  8280 |   821   (1)| 00:00:01 |       |       |                                                                                      
-|  11 |         PARTITION RANGE ALL       |              |   360 |  8280 |   820   (1)| 00:00:01 |     1 |     5 |                                                                                      
-|* 12 |          TABLE ACCESS FULL        | FACT_SALES   |   360 |  8280 |   820   (1)| 00:00:01 |     1 |     5 |                                                                                      
-------------------------------------------------------------------------------------------------------------------                                                                                      
-                                                                                                                                                                                                        
-Predicate Information (identified by operation id):                                                                                                                                                     
----------------------------------------------------                                                                                                                                                     
-                                                                                                                                                                                                        
-   5 - access("P"."PRODUCT_KEY"="F"."PRODUCT_KEY")                                                                                                                                                      
-  10 - access("S"."STORE_KEY"="F"."STORE_KEY")                                                                                                                                                          
-       filter("S"."STORE_KEY"="F"."STORE_KEY")                                                                                                                                                          
-  12 - filter(TRUNC("F"."DATE_KEY"/10000)=2025)                                                                                                                                                         
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 2429750433
+
+------------------------------------------------------------------------------------------------------------------
+| Id  | Operation                         | Name         | Rows  | Bytes | Cost (%CPU)| Time     | Pstart| Pstop |
+------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                  |              |    13 |   598 |   829   (1)| 00:00:01 |       |       |
+|   1 |  SORT ORDER BY                    |              |    13 |   598 |   829   (1)| 00:00:01 |       |       |
+|   2 |   HASH GROUP BY                   |              |    13 |   598 |   829   (1)| 00:00:01 |       |       |
+|   3 |    VIEW                           | VW_DAG_0     |   360 | 16560 |   827   (1)| 00:00:01 |       |       |
+|   4 |     HASH GROUP BY                 |              |   360 | 18000 |   827   (1)| 00:00:01 |       |       |
+|*  5 |      HASH JOIN                    |              |   360 | 18000 |   826   (1)| 00:00:01 |       |       |
+|   6 |       TABLE ACCESS FULL           | DIM_PRODUCT  |   120 |  1680 |     3   (0)| 00:00:01 |       |       |
+|   7 |       MERGE JOIN                  |              |   360 | 12960 |   823   (1)| 00:00:01 |       |       |
+|   8 |        TABLE ACCESS BY INDEX ROWID| DIM_STORE    |     6 |    78 |     2   (0)| 00:00:01 |       |       |
+|   9 |         INDEX FULL SCAN           | PK_DIM_STORE |     6 |       |     1   (0)| 00:00:01 |       |       |
+|* 10 |        SORT JOIN                  |              |   360 |  8280 |   821   (1)| 00:00:01 |       |       |
+|  11 |         PARTITION RANGE ALL       |              |   360 |  8280 |   820   (1)| 00:00:01 |     1 |     5 |
+|* 12 |          TABLE ACCESS FULL        | FACT_SALES   |   360 |  8280 |   820   (1)| 00:00:01 |     1 |     5 |
+------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   5 - access("P"."PRODUCT_KEY"="F"."PRODUCT_KEY")
+  10 - access("S"."STORE_KEY"="F"."STORE_KEY")
+       filter("S"."STORE_KEY"="F"."STORE_KEY")
+  12 - filter(TRUNC("F"."DATE_KEY"/10000)=2025)
 
 27 rows selected.
 
@@ -49,200 +49,200 @@ Explained.
 
 Elapsed: 00:00:00.01
 
-PLAN_TABLE_OUTPUT                                                                                                                                                                                       
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                    
-Plan hash value: 3241318066                                                                                                                                                                             
-                                                                                                                                                                                                        
-------------------------------------------------------------------------------------------------------------                                                                                            
-| Id  | Operation                    | Name        | Rows  | Bytes | Cost (%CPU)| Time     | Pstart| Pstop |                                                                                            
-------------------------------------------------------------------------------------------------------------                                                                                            
-|   0 | SELECT STATEMENT             |             |    13 |   598 |   284   (2)| 00:00:01 |       |       |                                                                                            
-|   1 |  SORT ORDER BY               |             |    13 |   598 |   284   (2)| 00:00:01 |       |       |                                                                                            
-|   2 |   HASH GROUP BY              |             |    13 |   598 |   284   (2)| 00:00:01 |       |       |                                                                                            
-|   3 |    VIEW                      | VW_DAG_0    | 12193 |   547K|   281   (1)| 00:00:01 |       |       |                                                                                            
-|   4 |     HASH GROUP BY            |             | 12193 |   595K|   281   (1)| 00:00:01 |       |       |                                                                                            
-|*  5 |      HASH JOIN               |             | 12193 |   595K|   280   (0)| 00:00:01 |       |       |                                                                                            
-|   6 |       TABLE ACCESS FULL      | DIM_PRODUCT |   120 |  1680 |     3   (0)| 00:00:01 |       |       |                                                                                            
-|*  7 |       HASH JOIN              |             | 12193 |   428K|   277   (0)| 00:00:01 |       |       |                                                                                            
-|   8 |        TABLE ACCESS FULL     | DIM_STORE   |     6 |    78 |     3   (0)| 00:00:01 |       |       |                                                                                            
-|   9 |        PARTITION RANGE SINGLE|             | 12193 |   273K|   274   (0)| 00:00:01 |     3 |     3 |                                                                                            
-|* 10 |         TABLE ACCESS FULL    | FACT_SALES  | 12193 |   273K|   274   (0)| 00:00:01 |     3 |     3 |                                                                                            
-------------------------------------------------------------------------------------------------------------                                                                                            
-                                                                                                                                                                                                        
-Predicate Information (identified by operation id):                                                                                                                                                     
----------------------------------------------------                                                                                                                                                     
-                                                                                                                                                                                                        
-   5 - access("P"."PRODUCT_KEY"="F"."PRODUCT_KEY")                                                                                                                                                      
-   7 - access("S"."STORE_KEY"="F"."STORE_KEY")                                                                                                                                                          
-  10 - filter("F"."DATE_KEY"<=20251231)                                                                                                                                                                 
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 3241318066
+
+------------------------------------------------------------------------------------------------------------
+| Id  | Operation                    | Name        | Rows  | Bytes | Cost (%CPU)| Time     | Pstart| Pstop |
+------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT             |             |    13 |   598 |   284   (2)| 00:00:01 |       |       |
+|   1 |  SORT ORDER BY               |             |    13 |   598 |   284   (2)| 00:00:01 |       |       |
+|   2 |   HASH GROUP BY              |             |    13 |   598 |   284   (2)| 00:00:01 |       |       |
+|   3 |    VIEW                      | VW_DAG_0    | 12193 |   547K|   281   (1)| 00:00:01 |       |       |
+|   4 |     HASH GROUP BY            |             | 12193 |   595K|   281   (1)| 00:00:01 |       |       |
+|*  5 |      HASH JOIN               |             | 12193 |   595K|   280   (0)| 00:00:01 |       |       |
+|   6 |       TABLE ACCESS FULL      | DIM_PRODUCT |   120 |  1680 |     3   (0)| 00:00:01 |       |       |
+|*  7 |       HASH JOIN              |             | 12193 |   428K|   277   (0)| 00:00:01 |       |       |
+|   8 |        TABLE ACCESS FULL     | DIM_STORE   |     6 |    78 |     3   (0)| 00:00:01 |       |       |
+|   9 |        PARTITION RANGE SINGLE|             | 12193 |   273K|   274   (0)| 00:00:01 |     3 |     3 |
+|* 10 |         TABLE ACCESS FULL    | FACT_SALES  | 12193 |   273K|   274   (0)| 00:00:01 |     3 |     3 |
+------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   5 - access("P"."PRODUCT_KEY"="F"."PRODUCT_KEY")
+   7 - access("S"."STORE_KEY"="F"."STORE_KEY")
+  10 - filter("F"."DATE_KEY"<=20251231)
 
 24 rows selected.
 
 Elapsed: 00:00:00.01
 === OPTIMIZER ESTIMATED COST ===
 
-STATEMENT_ID                         COST CARDINALITY                                                                                                                                                   
------------------------------- ---------- -----------                                                                                                                                                   
-OPT_BEFORE                            829          13                                                                                                                                                   
-OPT_AFTER                             284          13                                                                                                                                                   
+STATEMENT_ID                         COST CARDINALITY
+------------------------------ ---------- -----------
+OPT_BEFORE                            829          13
+OPT_AFTER                             284          13
 
 Elapsed: 00:00:00.00
 === PARTITION ACCESS COMPARISON ===
 
-STATEMENT_ID                   OPERATION                                                                                                                                                                
------------------------------- ------------------------------                                                                                                                                           
-OPTIONS                                                                                                                                                                                                 
+STATEMENT_ID                   OPERATION
+------------------------------ ------------------------------
+OPTIONS
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-PARTITION_START                                                                                                                                                                                         
+PARTITION_START
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-PARTITION_STOP                                                                                                                                                                                          
+PARTITION_STOP
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-OPT_AFTER                      PARTITION RANGE                                                                                                                                                          
-SINGLE                                                                                                                                                                                                  
-3                                                                                                                                                                                                       
-3                                                                                                                                                                                                       
-                                                                                                                                                                                                        
-OPT_BEFORE                     PARTITION RANGE                                                                                                                                                          
-ALL                                                                                                                                                                                                     
-1                                                                                                                                                                                                       
-5                                                                                                                                                                                                       
-                                                                                                                                                                                                        
+OPT_AFTER                      PARTITION RANGE
+SINGLE
+3
+3
+
+OPT_BEFORE                     PARTITION RANGE
+ALL
+1
+5
+
 
 Elapsed: 00:00:00.00
 === EXECUTING ORIGINAL QUERY ===
 
-CITY_NAME                                                                                                                                                                                               
-----------------------------------------------------------------------------------------------------                                                                                                    
-CATEGORY_NAME                                                                                        TRANSACTIONS TOTAL_REVENUE                                                                         
----------------------------------------------------------------------------------------------------- ------------ -------------                                                                         
-Brasov                                                                                                                                                                                                  
-Personal Care                                                                                                 656     100386.25                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Household                                                                                                     692      92379.05                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Beverages                                                                                                     614      89659.35                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Beverages                                                                                                     625      89214.15                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Personal Care                                                                                                 568       88543.3                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Personal Care                                                                                                 596      86703.55                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Fresh Produce                                                                                                 665       84301.2                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Dairy                                                                                                         616      83248.39                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Beverages                                                                                                     603      82589.85                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Food                                                                                                          616      81254.31                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Dairy                                                                                                         582      80101.42                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Dairy                                                                                                         576      79725.41                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Food                                                                                                          603      79492.37                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Fresh Produce                                                                                                 627      79482.83                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Household                                                                                                     597      79050.85                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Food                                                                                                          600      77318.64                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Household                                                                                                     559      75786.55                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Fresh Produce                                                                                                 603       73656.1                                                                         
-                                                                                                                                                                                                        
+CITY_NAME
+----------------------------------------------------------------------------------------------------
+CATEGORY_NAME                                                                                        TRANSACTIONS TOTAL_REVENUE
+---------------------------------------------------------------------------------------------------- ------------ -------------
+Brasov
+Personal Care                                                                                                 656     100386.25
+
+Brasov
+Household                                                                                                     692      92379.05
+
+Bucharest
+Beverages                                                                                                     614      89659.35
+
+Brasov
+Beverages                                                                                                     625      89214.15
+
+Bucharest
+Personal Care                                                                                                 568       88543.3
+
+Cluj-Napoca
+Personal Care                                                                                                 596      86703.55
+
+Brasov
+Fresh Produce                                                                                                 665       84301.2
+
+Brasov
+Dairy                                                                                                         616      83248.39
+
+Cluj-Napoca
+Beverages                                                                                                     603      82589.85
+
+Cluj-Napoca
+Food                                                                                                          616      81254.31
+
+Cluj-Napoca
+Dairy                                                                                                         582      80101.42
+
+Bucharest
+Dairy                                                                                                         576      79725.41
+
+Brasov
+Food                                                                                                          603      79492.37
+
+Bucharest
+Fresh Produce                                                                                                 627      79482.83
+
+Cluj-Napoca
+Household                                                                                                     597      79050.85
+
+Bucharest
+Food                                                                                                          600      77318.64
+
+Bucharest
+Household                                                                                                     559      75786.55
+
+Cluj-Napoca
+Fresh Produce                                                                                                 603       73656.1
+
 
 18 rows selected.
 
 Elapsed: 00:00:00.01
 === EXECUTING OPTIMIZED QUERY ===
 
-CITY_NAME                                                                                                                                                                                               
-----------------------------------------------------------------------------------------------------                                                                                                    
-CATEGORY_NAME                                                                                        TRANSACTIONS TOTAL_REVENUE                                                                         
----------------------------------------------------------------------------------------------------- ------------ -------------                                                                         
-Brasov                                                                                                                                                                                                  
-Personal Care                                                                                                 656     100386.25                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Household                                                                                                     692      92379.05                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Beverages                                                                                                     614      89659.35                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Beverages                                                                                                     625      89214.15                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Personal Care                                                                                                 568       88543.3                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Personal Care                                                                                                 596      86703.55                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Fresh Produce                                                                                                 665       84301.2                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Dairy                                                                                                         616      83248.39                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Beverages                                                                                                     603      82589.85                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Food                                                                                                          616      81254.31                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Dairy                                                                                                         582      80101.42                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Dairy                                                                                                         576      79725.41                                                                         
-                                                                                                                                                                                                        
-Brasov                                                                                                                                                                                                  
-Food                                                                                                          603      79492.37                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Fresh Produce                                                                                                 627      79482.83                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Household                                                                                                     597      79050.85                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Food                                                                                                          600      77318.64                                                                         
-                                                                                                                                                                                                        
-Bucharest                                                                                                                                                                                               
-Household                                                                                                     559      75786.55                                                                         
-                                                                                                                                                                                                        
-Cluj-Napoca                                                                                                                                                                                             
-Fresh Produce                                                                                                 603       73656.1                                                                         
-                                                                                                                                                                                                        
+CITY_NAME
+----------------------------------------------------------------------------------------------------
+CATEGORY_NAME                                                                                        TRANSACTIONS TOTAL_REVENUE
+---------------------------------------------------------------------------------------------------- ------------ -------------
+Brasov
+Personal Care                                                                                                 656     100386.25
+
+Brasov
+Household                                                                                                     692      92379.05
+
+Bucharest
+Beverages                                                                                                     614      89659.35
+
+Brasov
+Beverages                                                                                                     625      89214.15
+
+Bucharest
+Personal Care                                                                                                 568       88543.3
+
+Cluj-Napoca
+Personal Care                                                                                                 596      86703.55
+
+Brasov
+Fresh Produce                                                                                                 665       84301.2
+
+Brasov
+Dairy                                                                                                         616      83248.39
+
+Cluj-Napoca
+Beverages                                                                                                     603      82589.85
+
+Cluj-Napoca
+Food                                                                                                          616      81254.31
+
+Cluj-Napoca
+Dairy                                                                                                         582      80101.42
+
+Bucharest
+Dairy                                                                                                         576      79725.41
+
+Brasov
+Food                                                                                                          603      79492.37
+
+Bucharest
+Fresh Produce                                                                                                 627      79482.83
+
+Cluj-Napoca
+Household                                                                                                     597      79050.85
+
+Bucharest
+Food                                                                                                          600      77318.64
+
+Bucharest
+Household                                                                                                     559      75786.55
+
+Cluj-Napoca
+Fresh Produce                                                                                                 603       73656.1
+
 
 18 rows selected.
 
 Elapsed: 00:00:00.00
 === QUERY EQUIVALENCE VALIDATION ===
-PASS: Different result rows = 0                                                                                                                                                                         
+PASS: Different result rows = 0
 
 PL/SQL procedure successfully completed.
 
 Elapsed: 00:00:00.02
 === QUERY EQUIVALENCE: PASS ===
-SQL> 
+SQL>
 SQL> SPOOL OFF
