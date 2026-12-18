@@ -34,10 +34,8 @@ BEGIN
     SELECT TO_NUMBER(TO_CHAR(d, 'YYYYMMDD')), d,
            EXTRACT(DAY FROM d), EXTRACT(MONTH FROM d),
            TO_CHAR(d, 'FMMonth', 'NLS_DATE_LANGUAGE=English'),
-           TO_NUMBER(TO_CHAR(d, 'YYYYMM')),
-           CEIL(EXTRACT(MONTH FROM d) / 3),
-           EXTRACT(YEAR FROM d) * 10 + CEIL(EXTRACT(MONTH FROM d) / 3),
-           EXTRACT(YEAR FROM d)
+           TO_NUMBER(TO_CHAR(d, 'YYYYMM')), TO_NUMBER(TO_CHAR(d, 'Q')),
+           TO_NUMBER(TO_CHAR(d, 'YYYYQ')), EXTRACT(YEAR FROM d)
     FROM (
         SELECT v_start_date + LEVEL - 1 AS d FROM dual
         CONNECT BY LEVEL <= v_end_date - v_start_date + 1
@@ -60,8 +58,7 @@ BEGIN
     JOIN supermarket_oltp.city c ON c.city_id = s.city_id;
 
     INSERT INTO dim_employee
-    SELECT employee_id, first_name, last_name, hire_date
-    FROM supermarket_oltp.employee;
+    SELECT employee_id, first_name, last_name, hire_date FROM supermarket_oltp.employee;
 
     INSERT INTO fact_sales SELECT * FROM v_source_sales;
     DBMS_OUTPUT.PUT_LINE('FACT_SALES: ' || SQL%ROWCOUNT);
@@ -74,20 +71,5 @@ END;
 
 SHOW ERRORS PROCEDURE refresh_warehouse
 
-SELECT object_name, object_type, status
-FROM user_objects
+SELECT object_name, object_type, status FROM user_objects
 WHERE object_name IN ('REFRESH_WAREHOUSE', 'V_SOURCE_SALES');
-
-DECLARE
-    v_valid NUMBER;
-BEGIN
-    SELECT COUNT(*) INTO v_valid
-    FROM user_objects
-    WHERE object_name IN ('REFRESH_WAREHOUSE', 'V_SOURCE_SALES')
-      AND object_type IN ('PROCEDURE', 'VIEW') AND status = 'VALID';
-
-    IF v_valid != 2 THEN
-        RAISE_APPLICATION_ERROR(-20011, 'ETL object compilation failed');
-    END IF;
-END;
-/

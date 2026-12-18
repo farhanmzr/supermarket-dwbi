@@ -1,54 +1,25 @@
-SET SQLBLANKLINES ON
 SET SERVEROUTPUT ON
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
-
-DECLARE
-    v_total NUMBER;
-    v_count NUMBER;
-    v_revenue NUMBER;
-    v_cumulative NUMBER;
-
-    PROCEDURE check_value(p_name VARCHAR2, p_actual NUMBER, p_expected NUMBER) IS
+DECLARE total NUMBER; n NUMBER; amount NUMBER; cumulative NUMBER;
+    PROCEDURE check_value(label VARCHAR2, val NUMBER, target NUMBER) IS
     BEGIN
-        IF p_actual IS NULL OR p_actual != p_expected THEN
-            RAISE_APPLICATION_ERROR(-20070, p_name || ' validation failed');
-        END IF;
-        DBMS_OUTPUT.PUT_LINE('PASS: ' || p_name || ' = ' || p_actual);
+        IF val IS NULL OR val != target THEN RAISE_APPLICATION_ERROR(-20070, label || ' validation failed'); END IF;
+        DBMS_OUTPUT.PUT_LINE('PASS: ' || label || ' = ' || val);
     END;
 BEGIN
-    SELECT SUM(revenue) INTO v_total FROM fact_sales;
-
-    SELECT COUNT(*), MAX(cumulative_revenue) INTO v_count, v_cumulative
-    FROM (
-        SELECT SUM(SUM(f.revenue)) OVER (ORDER BY d.month_key) AS cumulative_revenue
-        FROM fact_sales f JOIN dim_date d ON d.date_key = f.date_key
-        GROUP BY d.month_key
-    );
-    check_value('R01 monthly periods', v_count, 36);
-
-    SELECT COUNT(*) INTO v_count FROM (
-        SELECT p.product_key FROM fact_sales f JOIN dim_product p ON p.product_key = f.product_key
-        WHERE p.unit_id = 1
-        GROUP BY p.product_key
-        ORDER BY SUM(f.quantity) DESC, p.product_key FETCH FIRST 10 ROWS ONLY
-    );
-    check_value('R02 ranked products', v_count, 10);
-
-    SELECT COUNT(*), SUM(store_revenue) INTO v_count, v_revenue
-    FROM (SELECT SUM(revenue) AS store_revenue FROM fact_sales GROUP BY store_key);
-    check_value('R03 stores', v_count, 6);
-    check_value('R03 revenue reconciliation', v_revenue, v_total);
-
-    SELECT COUNT(*), SUM(category_revenue) INTO v_count, v_revenue
-    FROM (
-        SELECT SUM(f.revenue) AS category_revenue
-        FROM fact_sales f JOIN dim_product p ON p.product_key = f.product_key
-        GROUP BY p.category_id
-    );
-    check_value('R04 categories', v_count, 6);
-    check_value('R04 revenue reconciliation', v_revenue, v_total);
-    check_value('R05 final cumulative revenue', v_cumulative, v_total);
+    SELECT SUM(revenue) INTO total FROM fact_sales;
+    SELECT COUNT(*), MAX(running_total) INTO n, cumulative FROM (
+        SELECT SUM(SUM(revenue)) OVER (ORDER BY month_key) AS running_total
+        FROM fact_sales JOIN dim_date USING (date_key) GROUP BY month_key);
+    check_value('R01 monthly periods', n, 36);
+    SELECT COUNT(*) INTO n FROM (SELECT product_key FROM fact_sales JOIN dim_product USING (product_key)
+        WHERE unit_id = 1 GROUP BY product_key ORDER BY SUM(quantity) DESC, product_key FETCH FIRST 10 ROWS ONLY);
+    check_value('R02 ranked products', n, 10);
+    SELECT COUNT(DISTINCT store_key), SUM(revenue) INTO n, amount FROM fact_sales JOIN dim_store USING (store_key);
+    check_value('R03 stores', n, 6); check_value('R03 revenue reconciliation', amount, total);
+    SELECT COUNT(DISTINCT category_id), SUM(revenue) INTO n, amount FROM fact_sales JOIN dim_product USING (product_key);
+    check_value('R04 categories', n, 6); check_value('R04 revenue reconciliation', amount, total);
+    check_value('R05 final cumulative revenue', cumulative, total);
 END;
 /
-
 PROMPT === ANALYTICAL REPORT VALIDATION: PASS ===
